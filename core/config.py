@@ -14,7 +14,7 @@ except ImportError:  # pragma: no cover
 BASE_DIR = Path(__file__).resolve().parent.parent
 APP_NAME = "DataPulse"
 APP_TAGLINE = "Da origem ao insight: ingestão, ETL, qualidade e agente IA"
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()          # vazio = DuckDB local
 DATABASE_URL_RO = os.getenv("DATABASE_URL_RO", "").strip()    # opcional: utilizador só de leitura para o agente

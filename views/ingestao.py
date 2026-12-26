@@ -46,12 +46,35 @@ with tf:
             if ext in ("csv", "txt"):
                 s = st.selectbox("Separador", ["automático", ";", ",", "tab", "|"])
                 o["sep"] = None if s == "automático" else "\t" if s == "tab" else s
-            if ext in ("xlsx", "xlsm"):
-                o["sheet"] = st.selectbox("Folha", ingest.sheets(data))
+            names = ingest.sheets(data) if ext in ("xlsx", "xlsm") else []
+            if names:
+                o["sheet"] = st.selectbox("Folha", names)
             if ext == "json":
                 o["json_path"] = st.text_input("Caminho até à lista de registos", help="Ex.: data.items. Vazio = automático.")
             if ext in ("csv", "tsv", "txt", "xlsx", "xlsm"):
                 o["skip_rows"] = int(st.number_input("Linhas a ignorar no início", 0, 100, 0, help="Útil quando há títulos acima do cabeçalho."))
+        if len(names) > 1:
+            with st.container(border=True):
+                st.markdown(f"**Este ficheiro tem {len(names)} folhas.** Pode carregá-las todas: cada folha fica numa tabela com o nome da folha.")
+                targets = ingest.unique_names(names)
+                st.caption(" · ".join(f"raw.{t}" for t in targets))
+                old = [t for t in targets if db.table_exists("raw", t)]
+                if old:
+                    st.warning("Já existem e serão substituídas: " + ", ".join(old))
+                if st.button(f"📚 Carregar as {len(names)} folhas", type="primary"):
+                    bad = []
+                    bar = st.progress(0.0)
+                    for i, (sh, t) in enumerate(zip(names, targets)):
+                        bar.progress(i / len(names), sh)
+                        try:
+                            one = {**o, "sheet": sh}
+                            commit(t, "file", {"ficheiro": up.name, **one}, ingest.parse_file(data, up.name, **one), "replace", [], h=ingest.file_hash(data))
+                        except ValueError as exc:
+                            bad.append(f"{sh}: {exc}")
+                    if bad:
+                        flash("Folhas não carregadas — " + " | ".join(bad), "🟠")
+                    st.rerun()
+            st.caption("Ou carregue só a folha escolhida nas opções de leitura:")
         try:
             df = ingest.parse_file(data, up.name, **o)
             st.caption(f"{num(len(df))} linhas · {df.shape[1]} colunas")

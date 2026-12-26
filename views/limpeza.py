@@ -10,6 +10,15 @@ raws = db.tables("raw")["tabela"].tolist()
 if not raws:
     st.info("Ainda não há dados em raw. Comece pela **Ingestão**.")
     st.stop()
+pending = [t for t in raws if t not in meta.recipes()]
+if len(pending) > 1:
+    with st.container(border=True):
+        st.markdown(f"**{len(pending)} tabelas ainda sem receita:** {', '.join(pending)}")
+        st.caption("Pode aceitar a sugestão automática em todas e afinar depois, tabela a tabela. Reveja sempre as colunas com dados pessoais.")
+        if st.button("✨ Aceitar sugestões em todas e executar"):
+            for t in pending:
+                meta.save_recipe(t, clean.suggest(db.read("raw", t)))
+            run_pipeline(ingest_sources=False)
 table = st.selectbox("Tabela raw", raws)
 b = meta.batches(table)
 stamp = str(b.iloc[0]["id"]) if not b.empty else "0"
